@@ -8,16 +8,18 @@ paths:
 
 ## Path Traversal Prevention (CRITICAL)
 
-The script handles user-supplied archive files. Every archive is checked before and after
-extraction, and new extraction code must go through the same helpers rather than add its own:
+The script handles user-supplied archive files, and extracts them only into a fresh `mktemp -d`
+directory (`extract_archive_to_temp()`), never into the WordPress root. What it checks:
 
-1. **Before extraction**, `validate_archive_paths()` lists the archive and rejects any entry with
-   an absolute path or a `..` path component, so nothing is written for a malicious archive.
-2. **Extraction** goes only into a fresh `mktemp -d` directory (`extract_archive_to_temp()`),
-   never into the WordPress root.
-3. **After extraction**, every extracted path is resolved (`readlink -f`, falling back to
-   `realpath`) and must lie inside the extraction directory; otherwise the directory is deleted
-   and the script aborts.
+- **Before extraction**, `validate_archive_paths()` rejects entries whose names are absolute or
+  contain a `..` component. It does not look at symlink entries or their targets.
+- **After extraction**, each extracted path is resolved (`readlink -f`, then `realpath`); one that
+  resolves outside the extraction directory deletes the directory and aborts. A path that resolves
+  with neither is logged and skipped.
+
+Neither check stops a write through a symlink that points outside the directory while the archive
+is being extracted. New extraction code must not follow links out of the target directory, and
+must keep both checks.
 
 **Use a trailing slash for prefix matching:**
 ```bash

@@ -58,29 +58,26 @@ cache_flush=$(wp cache flush 2>/dev/null) || log "Cache flush skipped (not avail
 
 ## SSH Command Error Handling
 
-The remote shell parses the command string again, so every value in it must be quoted for that
-shell. Run WP-CLI through `wp_remote()` (or `wp_remote_full()`), which quotes the root and every
-argument with `printf '%q'`; for any other remote command, quote each value the same way.
+The remote shell parses the command string again, so quote every value in it for that shell with
+`printf '%q'`, and handle the exit status:
 
 ```bash
-# BAD: dest_root is re-parsed remotely; a quote or `;` in it breaks or injects the command
-ssh "$dest_host" "cd $dest_root && wp option get siteurl"
+# BAD: path is re-parsed remotely; a quote or `;` in it breaks or injects the command
+ssh_run "$dest_host" "test -d $path"
 
-# GOOD: wp_remote() quotes the root and the arguments, and the failure is handled
-if ! site_url=$(wp_remote "$dest_host" "$dest_root" option get siteurl); then
-    err "Could not read the destination site URL"
-fi
-
-# GOOD: any other remote command: quote each value with printf %q
+# GOOD
 printf -v path_q '%q' "$path"
 ssh_run "$dest_host" "test -d $path_q" || err "Missing on destination: $path"
 ```
 
+`wp_remote()` and `wp_remote_full()` add a second shell layer (`bash -lc '...'`) around values
+already quoted with `%q`, so a root or argument containing a single quote still breaks them.
+
 ## Maintenance Mode Safety
 
-Failing to enable maintenance mode aborts the script (`|| err`), so a migration never runs on a
-live site. Failing to disable it at the very end only logs a warning, because the migration itself
-has finished and the user can deactivate it by hand. Keep both behaviours.
+Do not suppress or weaken the existing failure handling around maintenance mode (`maint_local`,
+`maint_remote`, and archive mode's `maintenance-mode` calls): a migration must not write to a
+destination whose maintenance mode failed to enable.
 
 ## DRY_RUN Safety
 
