@@ -35,15 +35,11 @@ err "File not found: $path"  # Prints to stderr and exits 1
 
 ## Cleanup with Traps
 
-**Use traps for cleanup of temporary resources:**
-```bash
-# GOOD: Cleanup on exit, error, or interrupt
-tmp_dir=$(mktemp -d)
-trap 'rm -rf "$tmp_dir"' EXIT
-
-# GOOD: Cleanup on error only (preserve on success for debugging)
-trap 'rm -rf "$tmp_dir"' ERR INT TERM
-```
+The script has one `EXIT` handler, `exit_cleanup()` in `src/lib/functions.sh`, installed with
+`trap 'exit_cleanup' EXIT`. A new `trap ... EXIT` replaces it, and with it the emergency database
+restore, the maintenance-mode cleanup and the SSH cleanup. So do not add one: store a new temporary
+path in a global and clean it up from `exit_cleanup()`, the way `ARCHIVE_EXTRACT_DIR` is removed on
+success and kept, with its location logged, on failure.
 
 ## Command Failure Handling
 
@@ -62,19 +58,29 @@ cache_flush=$(wp cache flush 2>/dev/null) || log "Cache flush skipped (not avail
 
 ## SSH Command Error Handling
 
-```bash
-# BAD: No error handling on remote commands
-ssh "$dest_host" "cd $dest_root && wp db export"
+The remote shell parses the command string again, so every value in it must be quoted for that
+shell. Run WP-CLI through `wp_remote()` (or `wp_remote_full()`), which quotes the root and every
+argument with `printf '%q'`; for any other remote command, quote each value the same way.
 
-# GOOD: Check return code and capture output
-if ! output=$(ssh "$dest_host" "cd '$dest_root' && wp db export" 2>&1); then
-    err "Remote database export failed: $output"
+```bash
+# BAD: dest_root is re-parsed remotely; a quote or `;` in it breaks or injects the command
+ssh "$dest_host" "cd $dest_root && wp option get siteurl"
+
+# GOOD: wp_remote() quotes the root and the arguments, and the failure is handled
+if ! site_url=$(wp_remote "$dest_host" "$dest_root" option get siteurl); then
+    err "Could not read the destination site URL"
 fi
+
+# GOOD: any other remote command: quote each value with printf %q
+printf -v path_q '%q' "$path"
+ssh_run "$dest_host" "test -d $path_q" || err "Missing on destination: $path"
 ```
 
 ## Maintenance Mode Safety
 
-Maintenance mode operations run under `set -e`. If enabling/disabling fails, the script aborts to prevent partial migrations. This is intentional — never suppress these errors.
+Failing to enable maintenance mode aborts the script (`|| err`), so a migration never runs on a
+live site. Failing to disable it at the very end only logs a warning, because the migration itself
+has finished and the user can deactivate it by hand. Keep both behaviours.
 
 ## DRY_RUN Safety
 

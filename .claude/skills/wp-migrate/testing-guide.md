@@ -205,63 +205,18 @@ This automatically:
 
 ### Before Committing
 
-**Pre-commit checklist:**
-
-1. **ShellCheck passes:**
-   ```bash
-   make test
-   ```
-
-2. **Test suite passes:**
-   ```bash
-   ./test-wp-migrate.sh
-   ```
-
-3. **Built script updated:**
-   ```bash
-   git status
-   # Should show changes to both:
-   # - src/ files
-   # - wp-migrate.sh
-   # - wp-migrate.sh.sha256
-   ```
-
-4. **CHANGELOG.md updated:**
-   ```bash
-   git diff CHANGELOG.md
-   ```
+Run the project's check, the `Check:` line in `AGENTS.md` (ShellCheck through `make test`, then
+every test script). After a change to `src/`, run `make build` and commit the source,
+`wp-migrate.sh` and `wp-migrate.sh.sha256` together.
 
 **Pre-commit hook:**
-Install the git hook to enforce this automatically:
+Install the git hook to enforce the last point automatically:
 ```bash
 ln -s ../../.githooks/pre-commit .git/hooks/pre-commit
 ```
 
-The hook will block commits if:
-- src/ files modified but wp-migrate.sh not updated
-- wp-migrate.sh modified but checksum not updated
-
-### Before Pull Requests
-
-**PR checklist:**
-
-1. All tests pass:
-   ```bash
-   make test
-   ./test-wp-migrate.sh
-   ```
-
-2. Dry-run tests for both modes work:
-   ```bash
-   ./wp-migrate.sh --dest-host test@example --dest-root /tmp --dry-run
-   ./wp-migrate.sh --archive /path/to/backup.zip --dry-run
-   ```
-
-3. CHANGELOG.md updated under [Unreleased]
-
-4. Documentation updated if needed
-
-5. Commit messages follow template format
+The hook blocks a commit that changes `src/` without also staging `wp-migrate.sh` and
+`wp-migrate.sh.sha256`.
 
 ## Manual Testing Scenarios
 

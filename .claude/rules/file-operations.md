@@ -8,19 +8,18 @@ paths:
 
 ## Path Traversal Prevention (CRITICAL)
 
-The script handles user-supplied archive files. All extraction and file operations must prevent path traversal attacks.
+The script handles user-supplied archive files. Every archive is checked before and after
+extraction, and new extraction code must go through the same helpers rather than add its own:
 
-**Zip Slip Protection — validate all extracted paths:**
-```bash
-# GOOD: Verify extracted path stays within target directory
-real_path=$(realpath "$extracted_file")
-real_target=$(realpath "$target_dir")
-if [[ "$real_path" != "$real_target"/* ]]; then
-    err "Path traversal detected: $extracted_file"
-fi
-```
+1. **Before extraction**, `validate_archive_paths()` lists the archive and rejects any entry with
+   an absolute path or a `..` path component, so nothing is written for a malicious archive.
+2. **Extraction** goes only into a fresh `mktemp -d` directory (`extract_archive_to_temp()`),
+   never into the WordPress root.
+3. **After extraction**, every extracted path is resolved (`readlink -f`, falling back to
+   `realpath`) and must lie inside the extraction directory; otherwise the directory is deleted
+   and the script aborts.
 
-**Use trailing slash for prefix matching:**
+**Use a trailing slash for prefix matching:**
 ```bash
 # BAD: /allowed/path matches /allowed/path-evil
 [[ "$real_path" == "$allowed_dir"* ]]
@@ -31,28 +30,12 @@ fi
 
 ## Temporary Directory Cleanup
 
-**Always clean up temporary directories:**
-```bash
-# GOOD: Create temp dir with cleanup trap
-tmp_dir=$(mktemp -d)
-trap 'rm -rf "$tmp_dir"' EXIT
-
-# GOOD: Preserve on failure for debugging (project pattern)
-trap 'if [[ $? -ne 0 ]]; then log "Temp dir preserved for debugging: $tmp_dir"; fi' EXIT
-```
+Clean up through `exit_cleanup()`, never a new `trap ... EXIT` (see `error-handling.md`).
 
 ## Disk Space Validation
 
-**Check available space before extraction:**
-```bash
-# Project pattern: require 3x archive size
-archive_size=$(stat -f%z "$archive_file" 2>/dev/null || stat -c%s "$archive_file")
-required_space=$((archive_size * 3))
-available_space=$(df -k "$target_dir" | awk 'NR==2 {print $4}')
-if [[ $((available_space * 1024)) -lt $required_space ]]; then
-    err "Insufficient disk space. Need $(human_size $required_space), have $(human_size $((available_space * 1024)))"
-fi
-```
+Archive mode needs three times the archive's size free before extracting. Use
+`check_disk_space_for_archive()` rather than a new calculation.
 
 ## SQL Injection Prevention
 
