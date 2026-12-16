@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **ZIP archives detected as tar.gz with file 5.46+** (Issue #133): Newer `file` versions describe a ZIP with "uncompressed size ...", which matched the gzip check first, so Duplicator and Solid Backups archives were rejected on systems such as Ubuntu 26.04. A description starting with "Zip archive" is now classified as ZIP first. New unit test `tests/unit/test-archive-type.sh`.
+
 ## [2.11.0] - 2026-03-17
 
 ### Added

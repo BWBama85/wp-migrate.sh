@@ -100,8 +100,12 @@ adapter_base_get_archive_type() {
 
   file_output=$(file -b "$archive" 2>/dev/null | tr '[:upper:]' '[:lower:]')
 
-  # Check gzip/compressed BEFORE zip (since "gzip" contains "zip" substring)
-  if [[ "$file_output" == *"gzip"* ]] || [[ "$file_output" == *"compressed"* ]]; then
+  # A ZIP description can mention compression ("uncompressed size ..." since file 5.46),
+  # so recognise ZIP by its leading "zip archive" first.
+  # Then check gzip/compressed BEFORE zip (since "gzip" contains "zip" substring)
+  if [[ "$file_output" == "zip archive"* ]]; then
+    echo "zip"
+  elif [[ "$file_output" == *"gzip"* ]] || [[ "$file_output" == *"compressed"* ]]; then
     echo "tar.gz"
   elif [[ "$file_output" == *"zip"* ]]; then
     echo "zip"
