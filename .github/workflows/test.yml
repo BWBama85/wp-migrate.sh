@@ -296,6 +296,12 @@ jobs:
           chmod +x tests/unit/test-plugin-filtering.sh
           ./tests/unit/test-plugin-filtering.sh
 
+      - name: Run archive type tests
+        shell: bash {0}
+        run: |
+          chmod +x tests/unit/test-archive-type.sh
+          ./tests/unit/test-archive-type.sh
+
   summary:
     name: Test Summary
     runs-on: ubuntu-latest
