@@ -1,6 +1,6 @@
 ---
 name: wp-migrate
-description: WordPress site migration and deployment using wp-migrate.sh. Use when migrating WordPress sites, syncing databases, managing backups, testing migrations, debugging migration issues, or working with WordPress deployment workflows including Duplicator, Jetpack Backup, and Solid Backups archives. Also use for code modifications, testing, git workflows, PR creation, and release management for this project.
+description: WordPress site migration and deployment using wp-migrate.sh. Use when migrating WordPress sites, syncing databases, managing backups, testing migrations, debugging migration issues, or working with WordPress deployment workflows including Duplicator, Jetpack Backup, and Solid Backups archives. Also use for code modifications and testing in this project.
 allowed-tools:
   - Bash
   - Read
@@ -9,7 +9,6 @@ allowed-tools:
   - Glob
   - Grep
   - Task
-  - TodoWrite
 ---
 
 # WordPress Migration Skill
@@ -158,44 +157,11 @@ A pre-commit hook prevents committing source changes without rebuilding:
 ln -s ../../.githooks/pre-commit .git/hooks/pre-commit
 ```
 
-### Git Workflow
+#### Conventions
 
-1. **Branching**: Create from main using descriptive names:
-   - `feature/<slug>` for enhancements
-   - `fix/<slug>` for bug fixes
-   - `docs/<slug>` for documentation
-   - `chore/<slug>` for maintenance
-
-2. **Commits**: Use .gitmessage template format:
-   ```
-   type: short imperative summary
-
-   Longer explanation if needed
-   ```
-
-   Types: feat, fix, docs, chore, refactor, test
-
-3. **Changelog**: Update CHANGELOG.md under [Unreleased] section with every feature or fix
-
-4. **Pull Requests**:
-   - Use .github/pull_request_template.md checklist
-   - Include comprehensive summary based on ALL commits (not just latest)
-   - Include test plan with verification steps
-   - Reference related issues
-
-5. **Merging**: Keep main release-ready with `git merge --no-ff` or squash after review
-
-6. **Releases**: Tag with semantic versioning (e.g., `git tag v2.7.0`)
-
-### Creating Pull Requests
-
-When creating PRs, ensure:
-- Review ALL commits in the branch (use `git log main..HEAD` and `git diff main...HEAD`)
-- Summary covers complete scope of changes
-- Test plan verifies all functionality
-- CHANGELOG.md is updated
-- ShellCheck passes
-- Tests pass (make test)
+- Commit messages follow the `.gitmessage` template: `type: short imperative summary`
+  (types: feat, fix, docs, chore, refactor, test).
+- Every feature or fix adds an entry to `CHANGELOG.md` under `[Unreleased]`.
 
 ### Common Files to Check
 
@@ -301,8 +267,6 @@ Each adapter must implement:
 2. **Run `make build` after any source changes** to regenerate wp-migrate.sh
 3. **Run ShellCheck validation** before committing
 4. **Update CHANGELOG.md** for all features and fixes
-5. **Use TodoWrite** to track multi-step tasks
-6. **Create focused PRs** addressing single concerns
 
 ### When Testing Migrations
 
@@ -312,45 +276,6 @@ Each adapter must implement:
 4. **Test rollback procedures** in safe environments
 5. **Check logs** in logs/ directory after migrations
 
-### When Creating Releases
-
-1. **Update CHANGELOG.md** with version number and date
-2. **Create git tag** with semantic version (e.g., v2.7.0)
-3. **Generate GitHub release** with changelog excerpt
-4. **Verify tests pass** on clean checkout
-5. **Update README** if user-facing changes exist
-
-## Common Patterns
-
-### Searching Code
-Use Grep tool for code searches:
-```
-pattern: "function_name"
-output_mode: "content"
--n: true (show line numbers)
-```
-
-### Reading Source Files
-Use Read tool for file contents:
-```
-file_path: /Volumes/personal/codeprojects/bash/wp-migrate/src/lib/functions.sh
-```
-
-### Editing Code
-Use Edit tool for precise changes:
-```
-file_path: /Volumes/personal/codeprojects/bash/wp-migrate/src/lib/functions.sh
-old_string: "exact match from file"
-new_string: "replacement text"
-```
-
-### Running Git Commands
-```bash
-git status
-git diff main...HEAD  # See all changes in branch
-git log main..HEAD    # See all commits in branch
-```
-
 ## Critical Reminders
 
 - **NEVER edit wp-migrate.sh directly** - edit files in src/ instead
@@ -358,5 +283,3 @@ git log main..HEAD    # See all commits in branch
 - **ALWAYS update CHANGELOG.md** for features and fixes
 - **ALWAYS run ShellCheck** before committing (make test)
 - **ALWAYS commit both source AND built files** together
-- **ALWAYS review ALL commits** when creating PRs (not just latest commit)
-- **ALWAYS use TodoWrite** for multi-step tasks to track progress

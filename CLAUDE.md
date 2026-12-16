@@ -125,7 +125,8 @@ Extensible architecture for supporting multiple backup formats. Each adapter imp
 
 Detection order: wpmigrate → duplicator → jetpack → solidbackups → solidbackups_nextgen
 
-See `src/lib/adapters/README.md` for adapter development guide.
+See `src/lib/adapters/README.md` for adapter development guide. A new adapter file must also be
+added to both file lists in the `Makefile` (`test` and `build`), which name every source file.
 
 ### Key Safety Features
 
@@ -179,50 +180,23 @@ See `src/lib/adapters/README.md` for adapter development guide.
 9. Replace wp-content (excludes object-cache.php)
 10. Flush cache, disable maintenance, cleanup temp directory
 
-## Git Workflow
+## Conventions
 
-### Branching Strategy
+- Commit messages follow `.gitmessage` (`git config commit.template .gitmessage` once per
+  clone): `type: short imperative summary`, types `feat`, `fix`, `docs`, `chore`, `refactor`,
+  `test`. Example: `fix: prevent Zip Slip path traversal vulnerability`.
+- Every feature or fix adds an entry to `CHANGELOG.md` under `[Unreleased]`.
+- Commit `src/` changes together with the rebuilt `wp-migrate.sh` and `wp-migrate.sh.sha256`.
+- Pull requests use `.github/pull_request_template.md`.
 
-Start from `main` branch:
-- `feature/<slug>` - New functionality
-- `fix/<slug>` - Bug fixes
-- `docs/<slug>` - Documentation changes
-- `chore/<slug>` - Maintenance tasks
+### Safety checklist for every change
 
-### Commit Message Format
-
-Configure template once per clone:
-```bash
-git config commit.template .gitmessage
-```
-
-Format: `type: short imperative summary`
-
-Types: `feat`, `fix`, `docs`, `chore`, `refactor`, `test`
-
-Examples:
-```
-feat: add WP-CLI skip flags for error recovery
-fix: prevent Zip Slip path traversal vulnerability
-docs: update archive adapter development guide
-```
-
-### Pull Request Checklist
-
-1. Review ALL commits in branch: `git log main..HEAD` and `git diff main...HEAD`
-2. Update `CHANGELOG.md` under `[Unreleased]` section
-3. Write comprehensive PR summary covering complete scope (not just latest commit)
-4. Include test plan with verification steps
-5. Ensure shellcheck passes: `make test`
-6. Test both dry-run and real execution
-7. Use `.github/pull_request_template.md` checklist
-
-### Merging and Releases
-
-- Merge with `git merge --no-ff` or squash after review
-- Keep `main` release-ready
-- Delete feature branches after merge
-- Tag releases with semantic versioning: `git tag v2.9.0`
+- Command-line arguments are validated.
+- SSH, rsync and WP-CLI commands quote every variable; table names are validated before SQL.
+- File paths from archives or arguments cannot escape their directory (Zip Slip).
+- Every destructive operation honours `--dry-run` (`$DRY_RUN`) and runs only after a verified backup.
+- Failures are reported on stderr and never silently ignored; temporary directories are cleaned up.
+- No credentials are hardcoded.
 
 ## Important Code Patterns
 
@@ -287,15 +261,10 @@ Archive mode auto-detects imported table prefix by verifying core WordPress tabl
 
 ## Development Best Practices
 
-1. **Always start with TodoWrite** for multi-step tasks to track progress
-2. **Test with --dry-run --verbose** before real migrations
-3. **Run `make test`** before every commit (includes shellcheck)
-4. **Update CHANGELOG.md** for all features and fixes
-5. **Commit source AND built files together** in same commit
-6. **Review ALL branch commits** when creating PRs (not just latest)
-7. **Use focused PRs** addressing single concerns
-8. **Test rollback procedures** in safe environments
-9. **Check logs/** directory after migrations for diagnostics
+1. **Test with --dry-run --verbose** before real migrations
+2. **Run `make test`** before every commit (includes shellcheck)
+3. **Test rollback procedures** in safe environments
+4. **Check logs/** directory after migrations for diagnostics
 
 ## Shellcheck Requirements
 
@@ -308,3 +277,5 @@ All code must be shellcheck-clean before merging. Common patterns:
 ## Documentation Files
 
 When implementation plans exist in `docs/plans/`, they provide context for recent features. Check these for understanding design decisions and implementation details.
+
+@AGENTS.md
