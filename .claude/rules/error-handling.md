@@ -70,6 +70,9 @@ printf -v path_q '%q' "$path"
 ssh_run "$dest_host" "test -d $path_q" || err "Missing on destination: $path"
 ```
 
+For a value with a control character such as a tab, `%q` emits Bash-only `$'...'` quoting, which
+only a Bash remote login shell reads correctly.
+
 `wp_remote()` and `wp_remote_full()` add a second shell layer (`bash -lc '...'`) around values
 already quoted with `%q`, so a root or argument containing a single quote still breaks them.
 

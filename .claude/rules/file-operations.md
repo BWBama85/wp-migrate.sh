@@ -11,8 +11,8 @@ paths:
 The script handles user-supplied archive files, and extracts them only into a fresh `mktemp -d`
 directory (`extract_archive_to_temp()`), never into the WordPress root. What it checks:
 
-- **Before extraction**, `validate_archive_paths()` rejects entries whose names are absolute or
-  contain a `..` component. It does not look at symlink entries or their targets.
+- **Before extraction**, `validate_archive_paths()` rejects every entry, symlinks included, whose
+  name is absolute or contains a `..` component. It does not inspect where a symlink points.
 - **After extraction**, each extracted path is resolved (`readlink -f`, then `realpath`); one that
   resolves outside the extraction directory deletes the directory and aborts. A path that resolves
   with neither is logged and skipped.
